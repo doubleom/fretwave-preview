@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Fretwave · Guitar Soloing Companion · v1.2.0</title>
+<link rel="stylesheet" href="style.css">
+<header>
+  <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#193633"/><path d="M7 18h3l3-8 5 17 4-19 3 10h4" fill="none" stroke="#adf3cd" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  Fretwave
+  <span>v1.2.0 · E A D G B E</span>
+</header>
+<main>
+  <div class="intro">
+    <h1>Soloing companion</h1>
+    <svg id="wave" viewBox="0 0 360 90" aria-hidden="true"></svg>
+  </div>
+  <nav aria-label="Practice mode">
+    <button>Scale</button><button>Positions</button><button>CAGED</button><button>Arpeggios</button>
+  </nav>
+  <section class="controls" aria-label="Practice settings">
+    <label>Key<select id="key"></select></label>
+    <label>Scale<select id="scale"></select></label>
+    <label>Quality<select id="quality"></select></label>
+    <label>Box<select id="box"></select></label>
+    <label>Shape<select id="shape"></select></label>
+    <label>Voicing<select id="form"></select></label>
+    <label>Region<select id="region"></select></label>
+    <label>View<select id="view"></select></label>
+    <label>Chord root<select id="chordRoot"></select></label>
+    <label>Chord<select id="chord"></select></label>
+    <label>Range<select id="range"></select></label>
+    <label>Position<select id="route"></select></label>
+    <label>Direction<select id="direction"></select></label>
+    <div class="switch"><button aria-pressed="true">Notes</button><button aria-pressed="false">Intervals</button></div>
+  </section>
+  <div class="options">
+    <label><input id="overlay" type="checkbox">Chord overlay</label>
+    <label><input id="linked" type="checkbox" checked>Link roots</label>
+    <label><input id="backing" type="checkbox">Scale overlay</label>
+    <label><input id="connect" type="checkbox">Connections</label>
+    <label><input id="relative" type="checkbox">Show relative</label>
+    <label><input id="fingers" type="checkbox" checked>Fingering</label>
+    <label><input id="repeat" type="checkbox">Repeat</label>
+    <label><output for="tempo">80 BPM</output><input aria-label="Tempo" type="range" min="40" max="200" value="80" id="tempo"></label>
+  </div>
+  <p id="guide"></p>
+  <section class="panel" aria-label="Guitar fretboard">
+    <div class="bar">
+      <h2 aria-live="polite"></h2>
+      <button id="play">▶ &nbsp; Play scale</button>
+    </div>
+    <div class="scroll" role="region" aria-describedby="help" aria-label="Open strings and frets 1 to 22">
+      <div id="board"></div>
+    </div>
+    <div class="legend"><span>Root</span><span>Scale note</span><small id="help">Tap notes or use arrow keys and Enter</small></div>
+    <div id="status" role="status"></div>
+  </section>
+  <section class="formula"><h2>Scale tones</h2><div id="tones"></div></section>
+  <details>
+    <summary>Privacy</summary>
+    <p>Fretwave generates audio on your device. It never records you, stores your choices or sends practice data anywhere. It uses no cookies or analytics. The hosting provider may log page requests, including your IP address.</p>
+  </details>
+</main>
+<script src="music.js"></script>
+<script src="app.js"></script>
+</html>
