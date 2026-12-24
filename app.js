@@ -4,7 +4,8 @@ const scales = {
   'Natural minor': [0,2,3,5,7,8,10],
   'Major pentatonic': [0,2,4,7,9],
   'Minor pentatonic': [0,3,5,7,10],
-  'Blues': [0,3,5,6,7,10]
+  'Blues': [0,3,5,6,7,10],
+  ...Object.fromEntries(Object.entries(modalScales).map(([title,mode])=>[title,mode.steps]))
 };
 const tuning = strings;
 const $ = selector => document.querySelector(selector);
@@ -21,7 +22,19 @@ function fill(control,labels,indexed=false) {
 }
 fill(key,keys,true);
 fill(chordRoot,keys,true);
-fill(scale,Object.keys(scales));
+function group(control,label,values) {
+  const g=document.createElement('optgroup');
+  g.label=label;
+  g.append(...values.map(value=>new Option(value,value)));
+  control.append(g);
+}
+const modeNames=Object.keys(modalScales);
+const essentials=Object.keys(scales).filter(name=>!modeNames.includes(name));
+group(scale,'Essential scales',essentials);
+group(scale,'Modes',modeNames);
+ui.compare.append(new Option('None',''));
+group(ui.compare,'Essential scales',essentials);
+group(ui.compare,'Modes',modeNames);
 fill(quality,['Major','Minor']);
 fill(box,['All',1,2,3,4,5],true);
 fill(shape,Object.keys(forms));
@@ -40,7 +53,9 @@ function settings() {
   pathMode=arp && view.selectedIndex===1;
   const overlay=arp || (mode==='Scale' && ui.overlay.checked);
   const showScale=mode==='Scale' || (arp && !pathMode && ui.backing.checked);
+  const modal=showScale && !!modalScales[scale.value];
   const visibility={
+    compare:mode==='Scale' && modal, characteristic:modal,
     key:!arp || ui.linked.checked || showScale, scale:showScale, quality:pos||cage,
     box:pos, shape:cage, form:cage, region:cage, view:arp, chordRoot:overlay && !ui.linked.checked,
     chord:overlay, range:pathMode, route:pathMode, direction:pathMode, overlay:mode==='Scale',
@@ -80,6 +95,8 @@ function patternFor(root,type) {
 function model() {
   const state=settings();
   const {k,minor,title,type,root,minorChord,pos,cage,arp,overlay,showScale}=state;
+  const comparison=mode==='Scale' && modalScales[title] ? ui.compare.value : '';
+  const modal=showScale ? modeSummary(k,title,comparison) : null;
   const steps=scales[title], chordSteps=chords[type];
   const chordTitle=rootName(root,minorChord)+' '+type;
   const scaleTitle=rootName(k,minor)+' '+title;
@@ -125,17 +142,20 @@ function model() {
   const markers=neck.map(p=>{
     const d=(p.midi-k)%12, c=(p.midi-root)%12;
     const inScale=steps.includes(d);
+    const comparisonOnly=!!modal?.removed.includes(d);
+    const changed=!!modal?.added.includes(d);
+    const characteristic=!!modal && ui.characteristic.checked && d===modalScales[title].characteristic;
     const inShape=cage && frets[p.row]===p.fret;
     const point=path.find(q=>q.id===p.id);
     const isChord=cage ? inShape : pathMode ? !!point : overlay && chordSteps.includes(c);
     const inRegion=cage && region.selectedIndex!==2 && p.fret>=Math.max(0,target-2) && p.fret<=target+4 && (!active || active.has(p.id));
     const primary=!active || active.has(p.id);
     const neighbour=neighbours?.has(p.id);
-    if (!isChord && !(inScale && (showScale || inRegion || (pos&&(primary||neighbour))))) return null;
+    if (!isChord && !comparisonOnly && !(inScale && (showScale || inRegion || (pos&&(primary||neighbour))))) return null;
     const offset=isChord?c:d;
     const aug=isChord && type==='Augmented';
-    const label=degree(offset,aug);
-    const name=isChord?noteName(root,c,minorChord,aug):noteName(k,d,minor);
+    const label=isChord?degree(c,aug):scaleDegree(comparisonOnly?comparison:title,d);
+    const name=isChord?noteName(root,c,minorChord,aug):scaleNoteName(k,d,comparisonOnly?comparison:title,rootName(k,minor));
     const relativeRoot=pos && ui.relative.checked && p.midi%12===relative;
     const shift=point && path.some((q,i)=>i && q.hand!==path[i-1].hand &&
       (point.id===q.id || point.id===path[i-1].id));
@@ -143,12 +163,14 @@ function model() {
       offset===0 && (isChord || !overlay)?'root':'', isChord?'chord degree'+label.at(-1):'',
       isChord && showScale && !inScale?'outside':'',
       neighbour?(primary?'shared':'adjacent'):'', relativeRoot?'relative':'',
-      overlay && showScale && !d?'tonic':'', shift?'shift':''
+      overlay && showScale && !d?'tonic':'', shift?'shift':'',
+      characteristic?'characteristic':'', changed?'mode-added':'', comparisonOnly?'mode-reference':''
     ].filter(Boolean);
     const extra=[isChord?'chord':'',offset===0?'root':'',relativeRoot?'relative root':'',
       neighbour?(primary?'shared':'adjacent'):'',point?'finger '+point.finger:'',
-      shift?'hand shift':'',isChord&&showScale?inScale?'scale degree '+spoken(degree(d)):'outside scale':''].filter(Boolean);
-    return {...p,name,label,tags:tags.join(' '),extra:extra.join(', '),
+      shift?'hand shift':'',isChord&&showScale?inScale?'scale degree '+spoken(scaleDegree(title,d)):'outside scale':'',
+      characteristic?'characteristic mode note':'',changed?'only in selected mode':'',comparisonOnly?'only in comparison scale':''].filter(Boolean);
+    return {...p,name,label,chordBadge:isChord?(c===0?'R':label):null,tags:tags.join(' '),extra:extra.join(', '),
       finger:point&&ui.fingers.checked?point.finger:null};
   });
   if (arp) sequence=pathMode?pattern:[...chordSteps,12].map(d=>({midi:48+root+d}));
@@ -157,7 +179,7 @@ function model() {
     m.midi>=40+target && m.midi<=40+target+27 && m.fret>=target-1 && m.fret<=target+3).reverse();
   else sequence=[...steps,12].map(d=>({midi:48+k+d}));
   action=arp?'Play arpeggio':cage?'Play shape':pos&&active?'Play box':'Play scale';
-  return {...state,heading,guide,markers,target,frets,steps,chordSteps};
+  return {...state,heading,guide,markers,target,frets,steps,chordSteps,modal,comparison};
 }
 let audio, timer, voice;
 function silence() {
@@ -281,6 +303,7 @@ function renderBoard({markers,frets,target}) {
       const note=element('button','pitch '+m.tags,showIntervals?m.label:m.name);
       Object.assign(note.dataset,{midi:m.midi,fret,id,degree:m.label});
       if (m.finger) note.dataset.finger=m.finger;
+      else if (m.chordBadge && !showIntervals) note.dataset.badge=m.chordBadge;
       note.tabIndex=-1;
       note.setAttribute('aria-label',['String '+(row+1),'fret '+fret,spoken(m.name),'degree '+spoken(m.label),m.extra].join(', '));
       note.onclick=()=>{stop();sound(m.midi);};
@@ -297,19 +320,38 @@ function renderBoard({markers,frets,target}) {
 function render() {
   stop();
   const state=model();
-  const {heading,guide,steps,chordSteps,overlay,cage,pos,k,root,type,minor,minorChord}=state;
+  const {heading,guide,steps,chordSteps,overlay,cage,pos,k,root,type,minor,minorChord,title,modal,comparison}=state;
   $('.bar h2').textContent=heading;
   $('#guide').textContent=guide;
+  const info=$('#modeInfo');
+  info.hidden=!modal;
+  info.replaceChildren();
+  if (modal) {
+    const summary=element('p','', 'Parent major: '+modal.parent+' major · '+modal.character+' ('+
+      modal.characteristicDegree+' · '+modal.characteristic+')');
+    const harmony=element('p','', 'Try with: '+modal.chords.join(' · '));
+    info.append(summary,element('p','','Notes: '+modal.notes.join(' · ')),harmony);
+    if (comparison) info.append(element('p','comparison-summary', modal.tonic+' '+title+' vs '+modal.tonic+' '+comparison+
+      ': '+ (modal.added.length||modal.removed.length ?
+      'Only here: '+(modal.addedNames.join(', ')||'none')+' · Only in comparison: '+(modal.removedNames.join(', ')||'none') :
+      'Same notes.')));
+  }
   play.textContent='▶︎ '+action;
   renderBoard(state);
   const legend=$('.legend');
-  const items=[['',overlay?'Chord root':'Root'],['','Scale note']];
+  const items=[['',overlay||cage?'R · Chord root':'Root'],['','Scale note']];
   if (overlay||cage) {
-    items.push(['third','△ Third'],['fifth','□ Fifth']);
-    if (chordSteps.length===4) items.push(['seventh','◇ Seventh']);
-    if (overlay && state.showScale) items.push(['plain','★ Scale root · dashed = outside scale']);
+    const names={'♭3':'Minor third','3':'Major third','♭5':'Diminished fifth','5':'Perfect fifth','♯5':'Augmented fifth','♭7':'Minor seventh','7':'Major seventh'};
+    for (const d of chordSteps.slice(1)) {
+      const label=degree(d,type==='Augmented');
+      items.push([{'3':'third','5':'fifth','7':'seventh'}[label.at(-1)],label+' · '+names[label]]);
+    }
+    if (overlay && state.showScale) items.push(['plain','★ / ring = scale root · dashed = outside scale']);
     if (!state.showScale && (!cage||region.selectedIndex===2)) items.splice(1,1);
   }
+  if (modal && ui.characteristic.checked) items.push(['characteristic-key','Characteristic note']);
+  if (modal?.added.length) items.push(['added-key','Only in selected mode']);
+  if (modal?.removed.length) items.push(['reference-key','Only in comparison']);
   if (pos && box.selectedIndex && ui.connect.checked) items.push(['plain','Ring = shared · faded = neighbour']);
   legend.replaceChildren(...items.map(([cls,text])=>element('span',cls,text)),$('#help'));
   const useChord=overlay||cage;
@@ -317,10 +359,10 @@ function render() {
   tones.replaceChildren();
   for (const d of useChord?chordSteps:steps) {
     const aug=useChord&&type==='Augmented';
-    const label=degree(d,aug);
+    const label=useChord?degree(d,aug):scaleDegree(title,d);
     const tone=element('div','');
     const badge=element('span','pitch '+(!d?'root':useChord?'degree'+label.at(-1):''),
-      noteName(useChord?root:k,d,useChord?minorChord:minor,aug));
+      useChord?noteName(root,d,minorChord,aug):scaleNoteName(k,d,title));
     tone.append(badge,label);
     tones.append(tone);
   }

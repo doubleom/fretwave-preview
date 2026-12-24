@@ -96,15 +96,14 @@ input[type=checkbox] {width:19px;height:19px}
 .legend .fifth:before,.degree5 {background:#d7bcff}
 .legend .seventh:before,.degree7 {background:#ffdc78}
 .chord:not(.root) {border:1px solid #193633}
-.chord:not(.root):after,.pitch[data-finger]:after,.relative:after,.tonic:after {
+.pitch[data-badge]:after,.pitch[data-finger]:after,.relative:after,.tonic:not(.chord):after {
   position:absolute;right:-5px;top:-6px;font:700 12px/16px system-ui;
   background:#fff;color:#132e2c;border-radius:50%;min-width:16px;z-index:2
 }
-.degree3:after {content:'△'}
-.degree5:after {content:'□'}
-.degree7:after {content:'◇'}
 #tones span:after {display:none}
-.tonic:after {content:'★'}
+.tonic:not(.chord):after {content:'★'}
+.pitch.tonic.chord {box-shadow:0 0 0 2px #152e2c,0 0 0 3px #fff}
+.pitch[data-badge]:after {content:attr(data-badge);padding:0 3px;min-width:16px;font-size:11px;border-radius:8px}
 .relative:after {content:'◆'}
 .pitch[data-finger]:after {content:attr(data-finger)}
 .shift:before {content:'↔'!important;color:white;text-align:left;font-size:13px}
@@ -168,3 +167,16 @@ select {appearance:none;padding-right:22px;background:
 }
 #board .sounding {outline:3px solid white;outline-offset:2px}
 .string {z-index:4}
+
+/* Modal guidance and parallel comparison */
+.mode-info {background:#e4eee6;border-radius:12px;padding:10px 14px;margin:8px 0;color:#193633;font-size:14px;line-height:1.4}
+.mode-info p {margin:4px 0}
+.comparison-summary {font-weight:600}
+.pitch.characteristic {box-shadow:inset 0 0 0 3px #955509}
+.pitch.mode-added {outline:2px solid #ffe07f;outline-offset:1px}
+.pitch.mode-reference:not(.chord) {background:#233f3c;color:#d5eae0;border:2px dotted #d5eae0}
+.pitch.mode-reference.chord {outline:2px dashed #fff;outline-offset:2px}
+.legend .characteristic-key:before {border:3px solid #955509}
+.legend .added-key:before {outline:2px solid #ffe07f}
+.legend .reference-key:before {background:transparent;border:2px dotted #d5eae0}
+@media(max-height:500px) and (orientation:landscape){.mode-info{padding:5px 10px;font-size:12px}.mode-info p{display:inline;margin-right:18px}}

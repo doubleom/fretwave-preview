@@ -4,12 +4,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Fretwave · Guitar Soloing Companion · v1.2.0</title>
+<title>Fretwave · Guitar Soloing Companion · v1.3.0</title>
 <link rel="stylesheet" href="style.css">
 <header>
   <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#193633"/><path d="M7 18h3l3-8 5 17 4-19 3 10h4" fill="none" stroke="#adf3cd" stroke-width="2.5" stroke-linejoin="round"/></svg>
   Fretwave
-  <span>v1.2.0 · E A D G B E</span>
+  <span>v1.3.0 · E A D G B E</span>
 </header>
 <main>
   <div class="intro">
@@ -22,6 +22,7 @@
   <section class="controls" aria-label="Practice settings">
     <label>Key<select id="key"></select></label>
     <label>Scale<select id="scale"></select></label>
+    <label>Compare with<select id="compare"></select></label>
     <label>Quality<select id="quality"></select></label>
     <label>Box<select id="box"></select></label>
     <label>Shape<select id="shape"></select></label>
@@ -36,6 +37,7 @@
     <div class="switch"><button aria-pressed="true">Notes</button><button aria-pressed="false">Intervals</button></div>
   </section>
   <div class="options">
+    <label><input id="characteristic" type="checkbox" checked>Highlight characteristic note</label>
     <label><input id="overlay" type="checkbox">Chord overlay</label>
     <label><input id="linked" type="checkbox" checked>Link roots</label>
     <label><input id="backing" type="checkbox">Scale overlay</label>
@@ -46,6 +48,7 @@
     <label><output for="tempo">80 BPM</output><input aria-label="Tempo" type="range" min="40" max="200" value="80" id="tempo"></label>
   </div>
   <p id="guide"></p>
+  <section id="modeInfo" class="mode-info" aria-label="About this mode" hidden></section>
   <section class="panel" aria-label="Guitar fretboard">
     <div class="bar">
       <h2 aria-live="polite"></h2>

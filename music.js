@@ -18,11 +18,44 @@ const natural = [0,2,4,5,7,9,11];
 const degree = (d,aug=false) => aug && d===8 ? '♯5' :
   ['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'][d];
 const rootName = (k,minor) => minor && k===1 ? 'C♯' : minor && k===8 ? 'G♯' : keys[k];
-function noteName(k,d,minor,aug=false) {
-  const letters = 'CDEFGAB';
-  const i = (letters.indexOf(rootName(k,minor)[0])+Number(degree(d,aug).at(-1))-1)%7;
-  const diff = (k+d-natural[i]+18)%12-6;
+// Spell by musical degree, not just pitch class: e.g. Lydian ♯4 vs diminished ♭5.
+function spellNote(tonic,k,d,label) {
+  const letters='CDEFGAB';
+  const i=(letters.indexOf(tonic[0])+Number(label.at(-1))-1)%7;
+  const diff=(k+d-natural[i]+18)%12-6;
   return letters[i]+(diff<0?'♭':'♯').repeat(Math.abs(diff));
+}
+function noteName(k,d,minor,aug=false) {
+  return spellNote(rootName(k,minor),k,d,degree(d,aug));
+}
+const modalScales = {
+  Ionian:     {steps:[0,2,4,5,7,9,11], labels:['1','2','3','4','5','6','7'], parent:0, characteristic:11, character:'Natural seventh', chords:[[0,'maj7'],[5,'maj7']]},
+  Dorian:     {steps:[0,2,3,5,7,9,10], labels:['1','2','♭3','4','5','6','♭7'], parent:10, characteristic:9, character:'Major sixth', chords:[[0,'m7'],[5,'7']]},
+  Phrygian:   {steps:[0,1,3,5,7,8,10], labels:['1','♭2','♭3','4','5','♭6','♭7'], parent:8, characteristic:1, character:'Minor second', chords:[[0,'m7'],[1,'maj7']]},
+  Lydian:     {steps:[0,2,4,6,7,9,11], labels:['1','2','3','♯4','5','6','7'], parent:7, characteristic:6, character:'Raised fourth', chords:[[0,'maj7'],[2,'7']]},
+  Mixolydian: {steps:[0,2,4,5,7,9,10], labels:['1','2','3','4','5','6','♭7'], parent:5, characteristic:10, character:'Minor seventh', chords:[[0,'7'],[10,'maj7']]},
+  Aeolian:    {steps:[0,2,3,5,7,8,10], labels:['1','2','♭3','4','5','♭6','♭7'], parent:3, characteristic:8, character:'Minor sixth', chords:[[0,'m7'],[8,'maj7']]},
+  Locrian:    {steps:[0,1,3,5,6,8,10], labels:['1','♭2','♭3','4','♭5','♭6','♭7'], parent:1, characteristic:6, character:'Diminished fifth', chords:[[0,'m7♭5'],[1,'maj7']]}
+};
+function scaleDegree(title,d) {
+  const modal=modalScales[title];
+  return modal ? modal.labels[modal.steps.indexOf(d)] : degree(d);
+}
+function scaleNoteName(k,d,title,tonic=rootName(k,scales[title].includes(3))) {
+  return spellNote(tonic,k,d,scaleDegree(title,d));
+}
+function modeSummary(k,title,comparison) {
+  const mode=modalScales[title];
+  if (!mode) return null;
+  const tonic=rootName(k,mode.steps.includes(3));
+  const name=(d,t=title)=>scaleNoteName(k,d,t,tonic);
+  const compared=comparison && scales[comparison];
+  const added=compared?mode.steps.filter(d=>!compared.includes(d)):[];
+  const removed=compared?compared.filter(d=>!mode.steps.includes(d)):[];
+  return {tonic,notes:mode.steps.map(d=>name(d)),parent:name(mode.parent),characteristic:name(mode.characteristic),
+    characteristicDegree:scaleDegree(title,mode.characteristic),character:mode.character,
+    chords:mode.chords.map(([d,quality])=>name(d)+quality),
+    added,removed,addedNames:added.map(d=>name(d)),removedNames:removed.map(d=>name(d,comparison))};
 }
 
 // Play consecutive degrees, two on each string, starting on low E.
